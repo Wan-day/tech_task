@@ -19,7 +19,11 @@ The team data comes from a sandbox API. The LLM key has a hard cap of USD 20 for
 
 ## Layout
 
-
+- `src/desk/`: the app. `app.py` holds routes only; business logic goes in its own module (`money.py`, flagging, sandbox client). `config.py` reads settings from the environment. Templates in `src/desk/templates/`.
+- `tests/`: pytest suite. `tests/fixtures/` holds fake sandbox and LLM data so tests run offline.
+- `routing/`: Merchant Ops' routing service (v2.15.0), imported unmodified. Keeps its own style and `unittest` tests; excluded from our ruff/mypy, but `make test` runs its tests.
+- `sessions/`: exported AI sessions for hand-in (no personal data).
+- Not committed: `data-pack/` (raw CSVs) and `desk_docs/` (the brief), both from the Desk; `.env` (keys).
 
 ## Conventions
 
