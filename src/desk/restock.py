@@ -40,9 +40,11 @@ DEFAULT_MODEL = ValueModel(
         "C": gbp(442),
         "D": gbp(225),
     },
-    # PLACEHOLDER: no agreed figure yet (asked Dan). Change here when he answers.
+    # PLACEHOLDER: no loaded hourly cost yet. Dan doesn't have one; asked Priya / finance.
     rep_cost_per_hour=gbp(2500),
-    minutes_per_task=12,  # routing/config/routing.json
+    # Routing's planning slot (routing/config/routing.json). Logged talk time on restock
+    # tasks averages 7.6 min; the rest is dialling, notes and logging. Not timed directly.
+    minutes_per_task=12,
     low_connect_chance=Decimal("0.5"),  # PLACEHOLDER, judgement call
     max_failed_attempts=3,  # routing/config/routing.json
 )
