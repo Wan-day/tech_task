@@ -96,3 +96,23 @@ def test_rep_page_labels_held_out_merchants_only_during_the_holdout() -> None:
             assert row.worth is None and "holdout" in row.reason
     before = build_rows([sold_out(1, "M1")], "2026-11-10", hist, {})
     assert before[0].action is not Action.HOLDOUT
+
+
+def test_unadjusted_gap_is_reported_next_to_the_adjusted_one() -> None:
+    df = synthetic(effect=20.0)
+    overall = readout(df, n_boot=300).gaps[0]
+    plain = readout(df.drop(columns="prior_gp"), n_boot=300).gaps[0]
+    assert abs(overall.raw_diff - plain.diff) < 1e-9  # same number, without the adjustment
+    assert overall.raw_ci_low < overall.raw_diff < overall.raw_ci_high
+
+
+def test_sixty_day_outcome_and_rep_check() -> None:
+    df = synthetic(effect=20.0)
+    df["gp_60d"] = df["gp"] * 1.5
+    df["rep_id"] = ["R1" if int(m[1:]) % 3 else "R2" for m in df["merchant_id"]]
+    sixty = readout(df, n_boot=200, outcome="gp_60d")
+    thirty = readout(df, n_boot=200)
+    assert sixty.outcome == "gp_60d"
+    assert sixty.gaps[0].gp_call > thirty.gaps[0].gp_call
+    assert [r for r, _, _ in sixty.top_reps_hold] == ["R1", "R2"]
+    assert readout(df.drop(columns="rep_id"), n_boot=50).top_reps_hold == []

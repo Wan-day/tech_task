@@ -1,7 +1,10 @@
 """Flag merchants from their free text with the LLM (each flag backed by a quote).
 
     uv run --env-file .env python scripts/flag_merchants.py [--rep R10] [--merchant M10008 ...]
-        [--limit N] [--data data-pack/data] [--out cache/flags.json]
+        [--all] [--limit N] [--data data-pack/data] [--out cache/flags.json]
+
+--all checks every merchant in the data folder. With no network (or no key) each merchant
+comes back "not checked" with the reason, and the script still writes its output.
 
 Spends LLM budget on merchants not yet in the cache; prints the calls made and the total
 spend. Output holds quotes from the raw text, so it goes to cache/ (not committed).
@@ -24,6 +27,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--rep", action="append", default=[])
     parser.add_argument("--merchant", action="append", default=[])
+    parser.add_argument("--all", action="store_true")
     parser.add_argument("--limit", type=int)
     parser.add_argument("--data", type=Path, default=Path("data-pack/data"))
     parser.add_argument("--out", type=Path, default=Path("cache/flags.json"))
@@ -34,7 +38,7 @@ def main() -> int:
         print(f"error: {merchants.message}", file=sys.stderr)
         return 1
     chosen = merchants[
-        merchants["rep_id"].isin(args.rep) | merchants["merchant_id"].isin(args.merchant)
+        args.all | merchants["rep_id"].isin(args.rep) | merchants["merchant_id"].isin(args.merchant)
     ]
     # Named merchants first, so a --limit sample always includes them.
     chosen = chosen.assign(named=~chosen["merchant_id"].isin(args.merchant)).sort_values(
