@@ -9,15 +9,24 @@ backed by quotes, and a switchable change to the restock routing service.
 Needs Python 3.14 and [uv](https://docs.astral.sh/uv/).
 
 ```
-uv sync
-make run     # app on http://127.0.0.1:8000
-make test    # ruff, mypy, pytest, plus the routing service's own tests
+make run     # the rep page on http://127.0.0.1:8000 (uv installs what it needs on first run)
+make test    # ruff, mypy, pytest, plus the routing service's own tests; offline, no key
 ```
 
-`make run-lan` binds to all interfaces so the page can be tried on a phone on the same network.
-It is never the default.
+The page shows today's sold-outs live from the sandbox, so it needs a sandbox key in `.env`
+(copy `.env.example`). Without one it loads and says it can't reach the sandbox. It also reads
+the data pack from `data-pack/data/` (not committed; set `DESK_DATA_DIR` to put it elsewhere).
+`make run-lan` serves it to a phone on the same Wi-Fi; it is never the default.
 
-Sandbox access needs a key in `.env` (see `.env.example`). Tests never need it.
+The text check runs from a folder of CSVs:
+
+```
+uv run --env-file .env python scripts/flag_merchants.py --all --data path/to/data
+```
+
+With no network or no key it still runs and marks each merchant "text not checked, no network"
+(or "no API key"); merchants already in `cache/llm/` come back from the cache. Other scripts are
+listed under "What it does".
 
 ## What it does
 
@@ -117,10 +126,13 @@ The other entry points are scripts: `restock_analysis.py` (the memo, corrected),
 
 - Measurement: a holdout of 30% of merchants (fixed hash), run through routing's suppression
   list after the freeze, 6 weeks of sold-outs from 4 Feb 2027, first readout 21 Apr 2027 and a
-  planned second stage to 2 Jun 2027 if the answer is still too wide. Range now: £5 to £17 per
-  connected call. Design, checks on past data and the decision rule: `docs/holdout-design.md`.
-  The readout (`scripts/holdout_readout.py`) is intention to treat, adjusted for each merchant's
-  prior GP, with a bootstrap over merchants.
+  planned second stage to 2 Jun 2027 if the answer is still too wide. 60-day GP is a fixed
+  secondary (19 May 2027), named now at Priya's suggestion so it isn't picked after the fact.
+  Range now: £2 to £17 per connected call; the bottom allows for calls mostly bringing GP
+  forward (called deals restock about 8 days sooner). Design, checks on past data and the
+  decision rule: `docs/holdout-design.md`, reviewed by Priya. The readout
+  (`scripts/holdout_readout.py`) is intention to treat, adjusted for each merchant's prior GP,
+  with the unadjusted gap next to it and a bootstrap over merchants.
 
 ## Limits / what I would not trust
 
@@ -149,8 +161,18 @@ The other entry points are scripts: `restock_analysis.py` (the memo, corrected),
   is regenerated.
 
 - Notes are cut off at 500 characters in the export; a flag can miss what came after.
-- Text flags are checked against one rep (Renee) on up to 15 flags. Beyond that, precision is
-  unmeasured. The "why" sentence is the AI's wording; the quote and date come from the data.
+- Text flags were checked by one rep on 15 flags (3 of each type, picked at random from her
+  merchants). She said what she'd do with each merchant (ring, leave, sorts itself) rather
+  than whether each flag was true. So the check is on flags that point to an action:
+  - Of the 9 such flags (won't restock, prefers email, wants a call), her call matched on 8.
+    The miss: The Bloom Aesthetics, flagged "prefers email", which she'd ring.
+  - On Clover Spa, "won't restock" matched her "leave it", but for the wrong reason: the flag
+    came from a customer's hearsay about the owner selling up; she says it sorts itself.
+  - The other 6 are warnings (hard to reach, refund risk). Her answers neither confirm nor
+    contradict them.
+
+  15 flags from one rep is a small check, not a measured accuracy. The "why" sentence is the
+  AI's wording; the quote and date come from the data.
 - Flags are per merchant, not per sold-out: an old complaint can outlive the problem. Each flag
   shows its date so the rep can judge.
 
@@ -167,8 +189,8 @@ The other entry points are scripts: `restock_analysis.py` (the memo, corrected),
 
 - Refund risk in the per-sold-out value. The 30-day GP is already net of early refunds; late
   refunds can't be traced to a sold-out with this data. Left for the text flags to pick up.
-- A real loaded cost of rep time. Neither Dan nor Priya has one, and finding it in finance
-  didn't fit the time. The model uses a placeholder of £25 an hour, one constant
+- A real loaded cost of rep time. Neither Dan nor Priya has one, finding it in finance didn't
+  fit the time, and Dan said to keep a placeholder. The model uses a placeholder of £25 an hour, one constant
   (`rep_cost_per_hour` in `restock.py`). At that rate a task costs £5, so band C (£4.42 per
   connected call) and band D (£2.25) never pay, and band B (£9.66) pays only when the merchant
   picks up more than about half the time. Change the constant when finance gives a figure;
@@ -181,5 +203,31 @@ The other entry points are scripts: `restock_analysis.py` (the memo, corrected),
 
 ## How AI was used
 
-- Claude Code read the brief, summarised it and set up the project skeleton. Sessions are
-  exported under `sessions/`.
+In the product:
+
+- **Text flags** are the one place the product calls an LLM (Sonnet 5.5, through the sandbox
+  gateway). It only classifies and quotes; it sets no £ and changes no suggestion.
+- How it's checked:
+  - Every flag's quote must be found word for word in that merchant's text, or the flag is
+    dropped. On the first run none were dropped.
+  - A 10-merchant sample was read by hand before the full run. It turned up two prompt fixes:
+    "prefers email" was used when a rep switched channel, and a date in the "why" was wrong.
+  - Known cases match: Kirkgate is flagged hard to reach and wants a bigger cap; Wren Brow &
+    Lash has no flags.
+  - A rep checked 15 flags: 8 of the 9 that point to call or don't call matched what she'd
+    do (see Limits).
+- **Spend:** USD 0.71 in total, with a cache and a USD 15 stop.
+- **Kept out of the LLM on purpose:** the money (`restock.py`, `money.py`), pick-up chance,
+  routing, the suppression list and the holdout are plain code with tests.
+
+In building it:
+
+- Claude Code (Opus) wrote most of the code, analysis and drafts, one branch and pull request
+  per change. Every PR was reviewed and merged by hand.
+- Numbers were checked against data before use:
+  - Priya's memo was reproduced exactly (£11.08) before anything was corrected.
+  - The holdout readout was run on past data with no real holdout and reads about £0.
+  - The stop check was run on past sold-outs.
+- Messages to colleagues were drafted with it and sent by me. Agreements in this README and the
+  change request are only what people wrote back.
+- Sessions are exported under `sessions/`, with personal paths removed.
