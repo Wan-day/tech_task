@@ -1,0 +1,60 @@
+import pandas as pd
+
+from desk.suppression import COLUMNS, SOURCE, build_suppression_list
+
+
+def schedules(*rows: tuple[str, str, str | None]) -> pd.DataFrame:
+    return pd.DataFrame(
+        [
+            {
+                "schedule_id": f"AR-{i}",
+                "deal_id": deal,
+                "merchant_id": "M" + deal[1:].split("-")[0],
+                "start_date": start,
+                "end_date": end,
+                "cadence": "weekly",
+                "top_up_qty": "7",
+                "created_by": "merchant_ops",
+            }
+            for i, (deal, start, end) in enumerate(rows)
+        ]
+    )
+
+
+AS_OF = "2026-12-01"
+
+
+def test_lists_schedules_that_outlive_the_freeze() -> None:
+    result = build_suppression_list(
+        schedules(
+            ("D1-1", "2026-01-01", None),  # open-ended: listed
+            ("D2-1", "2026-01-01", "2027-03-01"),  # ends after the freeze: listed
+            ("D3-1", "2026-01-01", "2026-12-20"),  # ends in the freeze: left out
+            ("D4-1", "2026-01-01", "2027-01-07"),  # ends on the last freeze day: left out
+            ("D5-1", "2026-01-01", "2026-11-30"),  # already ended
+            ("D6-1", "2026-12-02", None),  # not started yet
+        ),
+        AS_OF,
+    )
+    assert list(result.rows["deal_id"]) == ["D1-1", "D2-1"]
+    assert result.running == 4
+    assert result.ending_in_freeze == 2
+
+
+def test_row_shape_matches_routing() -> None:
+    result = build_suppression_list(schedules(("D1-1", "2026-01-01", None)), AS_OF)
+    assert list(result.rows.columns) == COLUMNS
+    row = result.rows.iloc[0]
+    assert row["merchant_id"] == "M1"
+    assert row["reason"] == "auto-replenish weekly, top-up 7"
+    assert row["source"] == SOURCE
+    assert row["added_on"] == AS_OF
+
+
+def test_one_row_per_deal() -> None:
+    result = build_suppression_list(
+        schedules(("D1-1", "2026-03-01", None), ("D1-1", "2026-01-01", "2027-06-01")), AS_OF
+    )
+    assert list(result.rows["deal_id"]) == ["D1-1"]
+    assert result.running == 1
+    assert result.ending_in_freeze == 0
