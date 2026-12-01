@@ -120,7 +120,7 @@ def suggest(sold_out: SoldOut, model: ValueModel = DEFAULT_MODEL) -> Suggestion 
         )
         return Suggestion(sid, Action.EMAIL, reason, value, net)
     reason = (
-        f"A connected call adds about {format_whole(value)} here, less than"
-        f" {format_whole(cost)} of your time once pick-up ({pickup}) is counted."
+        f"A band {sold_out.size_band} restock call doesn't cover the rep time it takes,"
+        f" with this merchant picking up {pickup}."
     )
     return Suggestion(sid, Action.NOT_WORTH_A_CALL, reason, value, net)

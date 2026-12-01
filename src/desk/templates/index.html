@@ -1,5 +1,73 @@
 {% extends "base.html" %}
+{% set flag_labels = {"wont_restock": "Won't restock", "prefers_email": "Prefers email",
+                      "wants_call": "Wants a call", "hard_to_reach": "Hard to reach",
+                      "refund_risk": "Refund risk"} %}
+{% set css = {"call": "call", "email": "email", "not_worth_a_call": "skip",
+              "skip_automated": "skip", "do_not_contact": "stop"} %}
 {% block content %}
 <h1>Today's sold-outs</h1>
-<p>Nothing here yet.</p>
+{% if today %}
+<p class="muted">{{ today.date }}, {{ today.team_time }} on the team's clock · {{ total }} so far</p>
+<form class="picker" method="get" action="/">
+  <label for="rep" class="muted" hidden>Rep</label>
+  <select id="rep" name="rep">
+    <option value="">All reps ({{ total }})</option>
+    {% for rid, name, n in reps %}
+    <option value="{{ rid }}" {% if rid == rep %}selected{% endif %}>{{ name }} ({{ n }})</option>
+    {% endfor %}
+  </select>
+  <button type="submit">Show</button>
+</form>
+{% endif %}
+
+{% if problem %}<p class="banner" role="alert">{{ problem }}</p>{% endif %}
+{% if warning %}<p class="banner">{{ warning }}</p>{% endif %}
+{% if error %}<p class="banner" role="alert">{{ error }}</p>{% endif %}
+{% if done %}<p class="banner">Mark saved for {{ done }}.</p>{% endif %}
+
+{% if today and not rows %}<p>No sold-outs for this rep yet today.</p>{% endif %}
+
+{% for r in rows %}
+<article class="card {{ css.get(r.action.value, 'skip') if r.action else 'skip' }}" id="{{ r.merchant_id }}">
+  <div class="top">
+    <span class="action">{{ r.label }}</span>
+    {% if r.worth %}<span class="worth">≈ {{ r.worth }}</span>{% endif %}
+  </div>
+  <p class="name">{{ r.merchant_name }}</p>
+  <p class="muted">{{ r.deal_name }} · {{ r.city }} · band {{ r.size_band }} · sold out {{ r.sold_out_time }}{% if not rep %} · {{ r.rep_name }}{% endif %}</p>
+  <p class="reason">{{ r.reason }}</p>
+
+  {% if r.mark %}
+  <p class="mark">Marked <strong>{{ marks.get(r.mark.mark, r.mark.mark) }}</strong> by {{ r.mark.marked_by }}: {{ r.mark.reason }}</p>
+  {% endif %}
+
+  {% if not r.flags_checked %}
+  <p class="muted">Notes: not checked</p>
+  {% elif r.flags %}
+  <ul class="flags">
+    {% for f in r.flags %}
+    <li><strong>{{ flag_labels.get(f.flag, f.flag) }}</strong>: <q>{{ f.quote }}</q>
+      <span class="muted">({{ f.source.replace("_", " ") }}, {{ f.date }})</span></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted">Notes: nothing flagged</p>
+  {% endif %}
+
+  <details>
+    <summary>Mark this merchant</summary>
+    <form class="markform" method="post" action="/marks/{{ r.merchant_id }}">
+      <input type="hidden" name="rep" value="{{ rep }}">
+      <select name="mark" required aria-label="Mark">
+        <option value="">Pick a mark…</option>
+        {% for code, label in marks.items() %}<option value="{{ code }}">{{ label }}</option>{% endfor %}
+        {% if r.mark %}<option value="remove">Remove mark</option>{% endif %}
+      </select>
+      <input name="reason" required minlength="3" maxlength="200" placeholder="Why, in a sentence" aria-label="Why">
+      <input name="marked_by" required value="{{ rep }}" placeholder="Your rep id, e.g. R10" aria-label="Your rep id">
+      <button type="submit">Save mark</button>
+    </form>
+  </details>
+</article>
+{% endfor %}
 {% endblock %}
