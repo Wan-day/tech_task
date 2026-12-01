@@ -1,7 +1,9 @@
+from typing import Any
+
 import numpy as np
 import pandas as pd
 
-from desk.holdout import END, START, held_out, in_window, readout, suppression_rows
+from desk.holdout import END, START, guard, held_out, in_window, readout, suppression_rows
 from desk.restock import Action
 from desk.today import build_rows
 from tests.test_app import history, sold_out
@@ -116,3 +118,46 @@ def test_sixty_day_outcome_and_rep_check() -> None:
     assert sixty.gaps[0].gp_call > thirty.gaps[0].gp_call
     assert [r for r, _, _ in sixty.top_reps_hold] == ["R1", "R2"]
     assert readout(df.drop(columns="rep_id"), n_boot=50).top_reps_hold == []
+
+
+def guard_rows(merchants: list[str], n: int, restocked: int, days: int) -> list[dict[str, Any]]:
+    rows = []
+    for m in merchants:
+        for i in range(n):
+            rows.append(
+                {
+                    "merchant_id": m,
+                    "sold_out_date": "2027-02-08",
+                    "restocked_date": f"2027-02-{8 + days:02d}" if i < restocked else None,
+                    "schedule_active": False,
+                }
+            )
+    return rows
+
+
+HOLD = [m for m in MERCHANTS if held_out(m)][:60]
+CALL = [m for m in MERCHANTS if not held_out(m)][:60]
+
+
+def test_guard_passes_the_expected_speed_gap() -> None:
+    # Held-out deals restock later, not less: 14 days 40% vs 30%, 30 days 50% vs 50%.
+    df = pd.DataFrame(
+        guard_rows(CALL, 5, 4, 10)
+        + guard_rows(CALL, 5, 1, 20)
+        + guard_rows(HOLD, 5, 3, 10)
+        + guard_rows(HOLD, 5, 2, 20)
+    )
+    result = guard(df, "2027-03-29")
+    assert not result.stop and result.lines[0].n_hold == 600
+
+
+def test_guard_trips_when_held_out_merchants_are_left_stuck() -> None:
+    df = pd.DataFrame(guard_rows(CALL, 10, 5, 20) + guard_rows(HOLD, 10, 3, 20))
+    result = guard(df, "2027-03-29")  # 30 days: 50% against 30%
+    assert result.stop and "30 days" in result.why
+    assert not result.lines[0].trips  # nothing restocked inside 14 days in either group
+
+
+def test_guard_waits_for_enough_sold_outs() -> None:
+    df = pd.DataFrame(guard_rows(CALL[:5], 10, 9, 5) + guard_rows(HOLD[:5], 10, 0, 5))
+    assert not guard(df, "2027-03-29").stop  # 50 each: too few to judge

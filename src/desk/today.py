@@ -189,8 +189,9 @@ def _row(
     ):
         action = Action.HOLDOUT
         reason = (
-            "This merchant is in the restock holdout: no call, so we can measure what calls"
-            " are worth. A promised callback still goes ahead."
+            "This merchant is in the restock holdout: no restock call, so we can measure what"
+            " calls are worth. A promised callback still goes ahead, and if they ask for a"
+            " call, ring them."
         )
     if action is Action.CALL:
         since = (pd.Timestamp(date) - pd.Timedelta(days=RECENT_FLAG_DAYS)).strftime("%Y-%m-%d")

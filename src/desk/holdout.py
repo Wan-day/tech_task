@@ -196,3 +196,66 @@ def _gap(label: str, df: pd.DataFrame, rng: np.random.Generator, n_boot: int) ->
         raw_ci_low=float(raw_low),
         raw_ci_high=float(raw_high),
     )
+
+
+# Merchant protection (Greg, 1 Dec: "these ones have nothing topping them up"). Checked every
+# Monday while the holdout runs. Calls speed restocks up, so held-out deals are expected to
+# trail by about 7 points at 14 days and 1-2 points at 30 days (past data: called 39% vs
+# left alone 19% at 14 days, 54% vs 50% at 30, with about a third of sold-outs connected).
+# The lines sit above that, so they catch merchants left stuck, not the effect we measure.
+GUARD_14_GAP = 0.15
+GUARD_30_GAP = 0.08
+GUARD_MIN_N = 100  # sold-outs counted in each arm before a gap rule can trip
+
+
+@dataclass(frozen=True)
+class GuardLine:
+    days: int
+    n_call: int
+    n_hold: int
+    restocked_call: float
+    restocked_hold: float
+    trips: bool
+
+
+@dataclass(frozen=True)
+class Guard:
+    lines: list[GuardLine]  # 14 and 30 days
+    stop: bool
+    why: str
+
+
+def guard(
+    sold_outs: pd.DataFrame,
+    as_of: str,
+    start: str = START,
+    end: str = END,
+    salt: str = SALT,
+    share: Decimal = SHARE,
+) -> Guard:
+    """sold_outs: merchant_id, sold_out_date, restocked_date (blank if not), schedule_active."""
+    df = sold_outs[
+        (sold_outs["sold_out_date"] >= start)
+        & (sold_outs["sold_out_date"] <= end)
+        & ~sold_outs["schedule_active"]
+    ].copy()
+    df["hold"] = [held_out(m, salt, share) for m in df["merchant_id"]]
+    gone = pd.to_datetime(df["restocked_date"]) - pd.to_datetime(df["sold_out_date"])
+    lines, reasons = [], []
+    for days, gap in ((14, GUARD_14_GAP), (30, GUARD_30_GAP)):
+        cutoff = (pd.Timestamp(as_of) - pd.Timedelta(days=days)).strftime("%Y-%m-%d")
+        old = df["sold_out_date"] <= cutoff
+        done = gone.dt.days.le(days)
+        call, hold = old & ~df["hold"], old & df["hold"]
+        r_call = float(done[call].mean()) if call.any() else float("nan")
+        r_hold = float(done[hold].mean()) if hold.any() else float("nan")
+        enough = int(call.sum()) >= GUARD_MIN_N and int(hold.sum()) >= GUARD_MIN_N
+        trips = enough and r_hold < r_call - gap
+        if trips:
+            reasons.append(
+                f"held-out deals restocked within {days} days {r_hold:.0%} against"
+                f" {r_call:.0%}, more than {gap:.0%} behind"
+            )
+        lines.append(GuardLine(days, int(call.sum()), int(hold.sum()), r_call, r_hold, trips))
+    why = "; ".join(reasons) if reasons else "within the rule"
+    return Guard(lines=lines, stop=bool(reasons), why=why)

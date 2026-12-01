@@ -1,6 +1,6 @@
 # Change request: stop restock tasks on deals auto-replenish already tops up
 
-For: Greg · Wednesday change review · Draft 3
+For: Greg · Wednesday change review · Draft 4
 
 Hana has read the routing diff and this page. She confirms the routing and rollback parts:
 the overrides file has only `priors.restock`, and `routing.json` is the one place for the
@@ -51,7 +51,7 @@ The next morning's plan is back to normal.
 - **The schedules export may be old.** Neither the export nor the sandbox has a schedule starting
   after 4 August 2026. Nobody has checked whether that's real or a stale snapshot (Hana hasn't
   looked). If it's stale, schedules ended since August are still listed. A fresh pull before
-  Monday would settle it. **Greg:** can Merchant Ops pull one?
+  Monday would settle it; that would be Hana's team, and I've asked.
 - **An override takes over:** `env_overrides.json` beats `routing.json`. Keep the switch out of
   it; a test fails if the shipped file sets it.
 - **Bad list file:** nothing is suppressed and the run log warns. Reps never get an empty list.
