@@ -44,6 +44,14 @@ Nothing yet beyond a health check. Filled in as features land.
 
 - `scripts/restock_analysis.py` re-runs Priya's memo and then corrects it. The report it writes,
   `results/restock_analysis.md`, is committed: it holds aggregates only.
+- Suggested action per sold-out (`restock.py`), checked in this order: do not contact; paused
+  after 3 failed attempts; auto-replenish running (skip); then money. Expected net of a call =
+  band GP per connected call (A £23.15, B £9.66, C £4.42, D £2.25, from the no-schedule
+  analysis) x chance the merchant picks up, less 12 minutes of rep time. Call if that is
+  positive. Email if a connected call would pay but the merchant picks up under 50%.
+  Otherwise not worth a call.
+- Money is integer pence with a currency (`money.py`). Rates round half up to the penny; reps
+  see whole pounds, rounded half up. Mixed currencies are an error, never summed.
 
 ## Limits / what I would not trust
 
@@ -56,10 +64,16 @@ Nothing yet beyond a health check. Filled in as features land.
 - Refunds after day 30 cannot be traced to a sold-out (`refunds.csv` has only typed-reason
   refunds, and `merchant_months.csv` is per merchant), so the effect is not net of them.
 - The band A call effect on scheduled deals rests on 48 calls.
+- Rep cost is a **placeholder, £25 an hour** (£5 a task), until Dan gives a figure. It decides
+  whether band C and D calls pay, so treat those suggestions as provisional.
+- The 50% pick-up line for "email instead" is a judgement call, not fitted to data.
+- One value per band: a large merchant in band B gets the same £ per connected call as a small
+  one.
 
 ## What was cut and why
 
--
+- Refund risk in the per-sold-out value. The 30-day GP is already net of early refunds; late
+  refunds can't be traced to a sold-out with this data. Left for the text flags to pick up.
 
 ## How AI was used
 
