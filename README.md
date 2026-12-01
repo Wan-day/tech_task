@@ -161,8 +161,18 @@ The other entry points are scripts: `restock_analysis.py` (the memo, corrected),
   is regenerated.
 
 - Notes are cut off at 500 characters in the export; a flag can miss what came after.
-- Text flags: 15 flags (3 of each type, picked at random) went to Renee to check; her
-  verdicts aren't back yet, so how often a flag is right is not yet measured. The "why" sentence is the AI's wording; the quote and date come from the data.
+- Text flags were checked by one rep on 15 flags (3 of each type, picked at random from her
+  merchants). She said what she'd do with each merchant (ring, leave, sorts itself) rather
+  than whether each flag was true. So the check is on flags that point to an action:
+  - Of the 9 such flags (won't restock, prefers email, wants a call), her call matched on 8.
+    The miss: The Bloom Aesthetics, flagged "prefers email", which she'd ring.
+  - On Clover Spa, "won't restock" matched her "leave it", but for the wrong reason: the flag
+    came from a customer's hearsay about the owner selling up; she says it sorts itself.
+  - The other 6 are warnings (hard to reach, refund risk). Her answers neither confirm nor
+    contradict them.
+
+  15 flags from one rep is a small check, not a measured accuracy. The "why" sentence is the
+  AI's wording; the quote and date come from the data.
 - Flags are per merchant, not per sold-out: an old complaint can outlive the problem. Each flag
   shows its date so the rep can judge.
 
@@ -204,7 +214,8 @@ In the product:
     "prefers email" was used when a rep switched channel, and a date in the "why" was wrong.
   - Known cases match: Kirkgate is flagged hard to reach and wants a bigger cap; Wren Brow &
     Lash has no flags.
-  - Renee's check of 15 flags is pending.
+  - A rep checked 15 flags: 8 of the 9 that point to call or don't call matched what she'd
+    do (see Limits).
 - **Spend:** USD 0.71 in total, with a cache and a USD 15 stop.
 - **Kept out of the LLM on purpose:** the money (`restock.py`, `money.py`), pick-up chance,
   routing, the suppression list and the holdout are plain code with tests.
