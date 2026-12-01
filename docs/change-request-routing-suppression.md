@@ -18,9 +18,10 @@ gets no restock task, and the rep's next task moves up. Promised callbacks alway
 
 On deals with a running schedule, 96% restock within 30 days without a call. Called deals
 restock 100% of the time, with 30-day GP of £23.08 against £22.61 when no one calls. Compared
-within size band, a connected call there adds about £1.73 and costs a rep 12 minutes. That is
-about 125 tasks a week. The time goes back to deals with no schedule, where a connected call
-adds about £14.79 (same method: `results/restock_analysis.md`, section 3).
+within size band, a connected call there adds about £1.73 and costs a rep 12 minutes (routing's
+planning slot per task; logged talk time averages 8 minutes a task). That is about 125 tasks a
+week. The time goes back to deals with no schedule, where a connected call adds about £14.79
+(same method: `results/restock_analysis.md`, section 3).
 
 ## How the deals were picked
 
@@ -31,13 +32,17 @@ adds about £14.79 (same method: `results/restock_analysis.md`, section 3).
 - **Deal Alert merchants left out:** an alert is an email, not a top-up. Among deals with no
   schedule, those that got an alert restocked 58% of the time against 52% for those that
   didn't. Reps still add value there.
-- The rule is mine, not a Merchant Ops flag. The source data is the schedules export. *[export
-  freshness: to fill in from the sandbox comparison]*
+- The rule is mine, not a Merchant Ops flag. The source is the schedules export. The sandbox's
+  `/automation/schedules` serves the same 2,424 schedules with the same end dates, and builds
+  the same 1,501-deal list. Neither has a schedule starting after 4 August 2026, so either none
+  were created since then or both come from the same old snapshot. Merchant Ops, which?
 
 ## Risk
 
-- **A listed deal stops topping up** (schedule paused, stock problem): it sits sold out with no
-  call. This is what the stop condition watches for.
+- **A listed deal stops topping up** (schedule paused or ended since the export, stock
+  problem): it sits sold out with no call. This is what the stop condition watches for.
+- **Schedules newer than the export** are not listed. Those deals keep their tasks, which is
+  today's behaviour, so this costs rep time but no restocks.
 - **An override takes over.** `env_overrides.json` beats `routing.json`. Today the overrides file
   has no routing key (Hana confirmed), so `routing.json` is the one place the switch lives. If
   anyone later adds `suppress_soldout_tasks` to the overrides, turning off `routing.json` would
