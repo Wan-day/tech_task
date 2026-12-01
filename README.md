@@ -35,6 +35,10 @@ Nothing yet beyond a health check. Filled in as features land.
   converted to integer pence on load; averages are reported rounded to the penny.
 - Connected call = a call of 120 s or more logged against the sold-out: Priya's definition, kept
   so results compare with her memo.
+- Chance a merchant picks up (`connect.py`): per restock task over the last 365 days, tried by
+  phone (a call, or a "Left voicemail" note, as voicemails have no call row) vs connected (a
+  call of 120 s+). Pulled towards the band rate with a weight of 5 tasks, because the median
+  merchant has 3. No history means the band rate. Band rates: A 80%, B 77%, C 64%, D 50%.
 - CRM sync-replay duplicates are rows identical except for `activity_id` (526 rows). Dropped.
 - 1,430 "Deal Alert sent" rows are logged as 1-3 s calls under one rep id, all in February 2026
   (the CRM migration). They are automation, not rep work, so they are dropped.
@@ -57,6 +61,9 @@ Nothing yet beyond a health check. Filled in as features land.
 
 - The schedule and alert joins are my rules, not something Merchant Ops records. A schedule
   that was paused but not ended would still count as running.
+- Pick-up chance only knows about logged attempts. A merchant reps have stopped ringing (Renee's
+  Kirkgate, M10004: no restock calls logged) gets the band rate, not "never picks up". The
+  prior weight of 5 is a judgement call.
 - The call effect is observational, as in the memo. Comparing within band and prior merchant GP
   barely moves it, but that rules out only one kind of selection. A holdout is the real test.
 - The 30-day GP window rewards speed: called deals restock in about 11 days against 19. Some of
