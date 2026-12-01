@@ -56,6 +56,18 @@ Nothing yet beyond a health check. Filled in as features land.
   Otherwise not worth a call.
 - Money is integer pence with a currency (`money.py`). Rates round half up to the penny; reps
   see whole pounds, rounded half up. Mixed currencies are an error, never summed.
+- Routing change (in `routing/`, v2.16.0): wires the existing `suppress_soldout_tasks` switch and
+  `suppressions.csv`. Off by default; with it off, output is identical to 2.15.0 (golden test
+  captured before the change). Promised callbacks are never suppressed. A broken file
+  suppresses nothing and warns, so reps get a full list rather than none.
+- The suppression list (`scripts/build_suppressions.py`) holds deals with an auto-replenish
+  schedule that runs past the freeze (7 Jan 2027). The list can't change during the freeze, so
+  a schedule that stops sooner would leave its deal with no task and no top-up; those 19 deals
+  keep their tasks. It is regenerated after the freeze, not during it.
+- All scheduled deals are suppressed, with no holdout among them. The ~£2 a call on scheduled
+  deals therefore stays an observational figure.
+- Deal Alert merchants are not suppressed: without a schedule, alerted sold-outs restock about
+  as often as the rest (58% vs 52%), so an alert doesn't make the call unnecessary.
 
 ## Limits / what I would not trust
 
@@ -76,6 +88,12 @@ Nothing yet beyond a health check. Filled in as features land.
 - The 50% pick-up line for "email instead" is a judgement call, not fitted to data.
 - One value per band: a large merchant in band B gets the same £ per connected call as a small
   one.
+- The schedules export has no new schedules after early August 2026, though the rest of the pack
+  runs to October. If it's old, newer schedules are missing from the list (those deals simply
+  keep their tasks) and some listed schedules may have ended since. Not confirmed with Merchant
+  Ops yet.
+- A schedule cancelled early without an end date would keep its deal suppressed until the list
+  is regenerated.
 
 ## What was cut and why
 
