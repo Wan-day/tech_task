@@ -270,4 +270,5 @@ In building it:
   - The stop check was run on past sold-outs.
 - Messages to colleagues were drafted with it and sent by me. Agreements in this README and the
   change request are only what people wrote back.
-- Sessions are exported under `sessions/`, with personal paths removed.
+- The AI sessions are handed in separately with the submission, not kept in the repo
+  (`sessions/` is gitignored).
