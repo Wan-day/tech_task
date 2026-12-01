@@ -42,10 +42,20 @@ Nothing yet beyond a health check. Filled in as features land.
   sold-out date. There is no flag in the export, so this is my join rule.
 - A Deal Alert "acted on" a sold-out if a `sold_out` alert went to the deal 0-3 days after.
 
+- `scripts/restock_analysis.py` re-runs Priya's memo and then corrects it. The report it writes,
+  `results/restock_analysis.md`, is committed: it holds aggregates only.
+
 ## Limits / what I would not trust
 
 - The schedule and alert joins are my rules, not something Merchant Ops records. A schedule
   that was paused but not ended would still count as running.
+- The call effect is observational, as in the memo. Comparing within band and prior merchant GP
+  barely moves it, but that rules out only one kind of selection. A holdout is the real test.
+- The 30-day GP window rewards speed: called deals restock in about 11 days against 19. Some of
+  that GP may only have arrived sooner, not been added.
+- Refunds after day 30 cannot be traced to a sold-out (`refunds.csv` has only typed-reason
+  refunds, and `merchant_months.csv` is per merchant), so the effect is not net of them.
+- The band A call effect on scheduled deals rests on 48 calls.
 
 ## What was cut and why
 
