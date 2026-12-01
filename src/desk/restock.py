@@ -109,7 +109,7 @@ def suggest(sold_out: SoldOut, model: ValueModel = DEFAULT_MODEL) -> Suggestion 
     pickup = f"{sold_out.connect_chance:.0%}"
     if net.pence > 0:
         reason = (
-            f"Worth about {format_whole(net)}: band {sold_out.size_band} calls add"
+            f"Worth about {format_whole(net)}: calls to size-{sold_out.size_band} merchants add"
             f" {format_whole(value)} when they connect, this merchant picks up {pickup},"
             f" less {format_whole(cost)} of your time."
         )
@@ -121,7 +121,7 @@ def suggest(sold_out: SoldOut, model: ValueModel = DEFAULT_MODEL) -> Suggestion 
         )
         return Suggestion(sid, Action.EMAIL, reason, value, net)
     reason = (
-        f"A band {sold_out.size_band} restock call doesn't cover the rep time it takes,"
-        f" with this merchant picking up {pickup}."
+        f"A restock call to a size-{sold_out.size_band} merchant doesn't cover the rep time"
+        f" it takes, with this merchant picking up {pickup}."
     )
     return Suggestion(sid, Action.NOT_WORTH_A_CALL, reason, value, net)

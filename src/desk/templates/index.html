@@ -2,6 +2,7 @@
 {% set flag_labels = {"wont_restock": "Won't restock", "prefers_email": "Prefers email",
                       "wants_call": "Wants a call", "hard_to_reach": "Hard to reach",
                       "refund_risk": "Refund risk"} %}
+{% set sizes = {"A": "largest", "B": "large", "C": "small", "D": "smallest"} %}
 {% set css = {"call": "call", "email": "email", "not_worth_a_call": "skip",
               "skip_automated": "skip", "do_not_contact": "stop", "holdout": "stop"} %}
 {% block content %}
@@ -25,6 +26,7 @@
 {% if error %}<p class="banner" role="alert">{{ error }}</p>{% endif %}
 {% if done %}<p class="banner">Mark saved for {{ done }}.</p>{% endif %}
 
+{% if today %}<p class="muted">Size: Sales Ops' merchant size, A (largest) to D (smallest).</p>{% endif %}
 {% if today and not rows %}<p>No sold-outs for this rep yet today.</p>{% endif %}
 
 {% for r in rows %}
@@ -34,7 +36,7 @@
     {% if r.worth %}<span class="worth">≈ {{ r.worth }}</span>{% endif %}
   </div>
   <p class="name">{{ r.merchant_name }}</p>
-  <p class="muted">{{ r.deal_name }} · {{ r.city }} · band {{ r.size_band }} · sold out {{ r.sold_out_time }}{% if not rep %} · {{ r.rep_name }}{% endif %}</p>
+  <p class="muted">{{ r.deal_name }} · {{ r.city }} · size {{ r.size_band }}{% if r.size_band in sizes %} ({{ sizes[r.size_band] }}){% endif %} · sold out {{ r.sold_out_time }}{% if not rep %} · {{ r.rep_name }}{% endif %}</p>
   <p class="reason">{{ r.reason }}</p>
 
   {% if r.mark %}
