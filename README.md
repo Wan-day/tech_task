@@ -71,6 +71,22 @@ Nothing yet beyond a health check. Filled in as features land.
   deals therefore stays an observational figure.
 - Deal Alert merchants are not suppressed: without a schedule, alerted sold-outs restock about
   as often as the rest (58% vs 52%), so an alert doesn't make the call unnecessary.
+- Text flags (`flags.py`, `scripts/flag_merchants.py`): one Sonnet call per merchant over its
+  rep notes, Deal Alert replies, reviews and refund reasons, with a fixed JSON schema. Five
+  flags that change what a rep does: won't restock, prefers email, wants a call, hard to reach,
+  refund risk. The AI classifies and quotes; it sets no £ and changes no suggestion. Flags are
+  shown next to the suggestion and the rep decides.
+- The AI's answer is untrusted. A flag is kept only if its type is one of the five and its
+  quote is found word for word in that merchant's text (ignoring case, spacing and curly vs
+  straight quotes). One flag per type.
+- Text is cleaned first: CRM sync-replay duplicates dropped; UTF-8 read as Windows-1252
+  ("Weâ€™re", "Â£") repaired.
+- LLM calls go through the sandbox gateway with httpx (no SDK dependency). Responses are cached
+  by request hash in `cache/llm/`, each paid call's tokens and cost are logged to
+  `cache/llm/spend.jsonl`, and new calls stop at USD 15. With no network a merchant shows
+  "text not checked, no network". Flags hold quotes from the raw text, so they stay in `cache/`.
+- Scope of the first run: Renee's 141 merchants plus five of today's sold-outs. Others are
+  checked when they sell out.
 
 ## Limits / what I would not trust
 
@@ -98,6 +114,12 @@ Nothing yet beyond a health check. Filled in as features land.
   Ops yet.
 - A schedule cancelled early without an end date would keep its deal suppressed until the list
   is regenerated.
+
+- Notes are cut off at 500 characters in the export; a flag can miss what came after.
+- Text flags are checked against one rep (Renee) on up to 15 flags. Beyond that, precision is
+  unmeasured. The "why" sentence is the AI's wording; the quote and date come from the data.
+- Flags are per merchant, not per sold-out: an old complaint can outlive the problem. Each flag
+  shows its date so the rep can judge.
 
 ## What was cut and why
 
