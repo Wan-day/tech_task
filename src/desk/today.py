@@ -27,6 +27,7 @@ MARKS = {
 }
 LABELS = {
     Action.CALL: "Call",
+    Action.CHECK_NOTES: "Check notes first",
     Action.EMAIL: "Email",
     Action.NOT_WORTH_A_CALL: "Don't bother",
     Action.SKIP_AUTOMATED: "Skip: automated",
@@ -34,6 +35,11 @@ LABELS = {
     Action.DO_NOT_CONTACT: "Don't call",
 }
 ORDER = list(LABELS)  # rows sort by this, then by £ for calls
+
+# A "Call" turns into "Check notes first" when one of these flags is this recent. Older ones
+# still show under the card; people change their minds (Renee, 1 Dec: Ivy Wakefield).
+STOP_FLAGS = ("wont_restock", "prefers_email")
+RECENT_FLAG_DAYS = 182
 
 
 @dataclass(frozen=True)
@@ -186,6 +192,21 @@ def _row(
             "This merchant is in the restock holdout: no call, so we can measure what calls"
             " are worth. A promised callback still goes ahead."
         )
+    if action is Action.CALL:
+        since = (pd.Timestamp(date) - pd.Timedelta(days=RECENT_FLAG_DAYS)).strftime("%Y-%m-%d")
+        recent = [
+            f
+            for f in common["flags"]
+            if f.get("flag") in STOP_FLAGS and str(f.get("date", "")) >= since
+        ]
+        if recent:
+            latest = max(recent, key=lambda f: str(f.get("date", "")))
+            action = Action.CHECK_NOTES
+            reason = (
+                f'Worth a call on the numbers, but the notes say "{latest.get("quote", "")}"'
+                f" ({str(latest.get('source', '')).replace('_', ' ')}, {latest.get('date', '')})."
+                " Read them before ringing."
+            )
     if mark and mark.get("mark") in ("no_call", "closed", "email_only"):
         action = Action.EMAIL if mark["mark"] == "email_only" else Action.DO_NOT_CONTACT
         reason = f"Marked {MARKS[mark['mark']].lower()} by {mark.get('marked_by', '?')}: " + str(

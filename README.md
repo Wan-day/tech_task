@@ -120,6 +120,10 @@ The other entry points are scripts: `restock_analysis.py` (the memo, corrected),
   waits on the model. If the sandbox is down the page says so instead of showing a stale list.
 - No login. Marks need a rep id from `reps.csv` as "marked by"; the server checks the mark,
   the reason (3 to 200 characters) and the merchant before writing.
+- A "Call" becomes "Check notes first" (no £) when a "won't restock" or "prefers email" flag
+  is from the last 6 months; the reason quotes it. Renee's feedback: the page said "Call ≈ £16"
+  right above Tasha's "I know - leave it". Older flags only show under the card, because
+  people change their minds.
 - £ is shown only where the suggestion is to call. "Don't bother" says why without a figure.
 - Plain HTML forms, no JavaScript, one column for a phone. Form posts are parsed with the
   standard library so FastAPI's `python-multipart` dependency isn't needed.

@@ -231,3 +231,28 @@ def test_size_is_said_in_plain_words() -> None:
     page = client_with(FakeSandbox()).get("/").text
     assert "size A (largest)" in page and "size D (smallest)" in page
     assert "band A" not in page
+
+
+def stop_flag(date: str) -> dict[str, Any]:
+    quote = "I know - leave it. T"
+    return {
+        "checked": True,
+        "flags": [{"flag": "wont_restock", "quote": quote, "source": "alert_reply", "date": date}],
+    }
+
+
+def test_recent_dont_flag_turns_call_into_check_notes() -> None:
+    rows = build_rows([sold_out(1, "M1")], DATE, history({"M1": stop_flag("2026-09-23")}), {})
+    assert rows[0].label == "Check notes first" and rows[0].worth is None
+    assert "I know - leave it. T" in rows[0].reason and "2026-09-23" in rows[0].reason
+
+
+def test_old_dont_flag_leaves_call_alone() -> None:
+    rows = build_rows([sold_out(1, "M1")], DATE, history({"M1": stop_flag("2025-12-01")}), {})
+    assert rows[0].label == "Call" and rows[0].worth == "£14"
+
+
+def test_check_notes_only_replaces_call() -> None:
+    # M3 is on a schedule: "Skip: automated" stays even with a recent flag.
+    rows = build_rows([sold_out(3, "M3")], DATE, history({"M3": stop_flag("2026-10-01")}), {})
+    assert rows[0].label == "Skip: automated"

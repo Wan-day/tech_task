@@ -19,6 +19,7 @@ class Action(StrEnum):
     NOT_WORTH_A_CALL = "not_worth_a_call"
     DO_NOT_CONTACT = "do_not_contact"
     HOLDOUT = "holdout"  # set by the rep page for held-out merchants, never by suggest()
+    CHECK_NOTES = "check_notes"  # set by the rep page when recent notes say don't, ditto
 
 
 @dataclass(frozen=True)
