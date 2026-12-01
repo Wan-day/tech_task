@@ -22,7 +22,7 @@ The team data comes from a sandbox API. The LLM key has a hard cap of USD 20 for
 - `src/desk/`: the app. `app.py` holds routes only; business logic goes in its own module (`money.py`, flagging, sandbox client). `config.py` reads settings from the environment. Templates in `src/desk/templates/`.
 - `tests/`: pytest suite. `tests/fixtures/` holds fake sandbox and LLM data so tests run offline.
 - `routing/`: Merchant Ops' routing service (v2.15.0), imported unmodified. Keeps its own style and `unittest` tests; excluded from our ruff/mypy, but `make test` runs its tests.
-- `sessions/`: exported AI sessions for hand-in (no personal data).
+- `sessions/`: local only, gitignored. Exported AI sessions are handed in separately, not in the repo.
 - Not committed: `data-pack/` (raw CSVs) and `desk_docs/` (the brief), both from the Desk; `.env` (keys).
 
 ## Conventions
@@ -80,7 +80,7 @@ Never:
 - Commit secrets, or read `.env` files or key files (sandbox API key, LLM key).
 - Call the sandbox API or the LLM from tests.
 - Use code, data or text from a current or past employer (this includes Outlier AI and Homo Developus).
-- Put personal data in the repo or in `sessions/` (email, phone, home paths, keys).
+- Put personal data in the repo (email, phone, home paths, keys).
 - Bind the server to all interfaces by default. `make run` binds to 127.0.0.1; phone testing on the LAN uses a separate, explicit target.
 - Push to `main`, force-push, or rewrite history.
 - Edit generated files: `.venv/, *.lock, __pycache__/, cache/`. Change the generator instead.
