@@ -21,7 +21,19 @@ Sandbox access needs a key in `.env` (see `.env.example`). Tests never need it.
 
 ## What it does
 
-Nothing yet beyond a health check. Filled in as features land.
+A page for reps at `/`: today's sold-outs on the team's clock, one card each.
+
+- **What to do**: Call (with roughly £ expected), Email, Don't bother, Skip: automated, or
+  Don't call, and the reason in one line. Calls come first, highest £ first.
+- **What the notes say**: text flags with the quote and its date, or "not checked".
+- **Marks**: a rep can mark a merchant (don't call, call later, email only, closed) and say why.
+  The mark is saved to the sandbox and shown on the card. Don't call, closed and email only
+  override the suggestion.
+- **Rep picker**: `?rep=R10` shows one rep's sold-outs and can be bookmarked on a phone.
+
+The other entry points are scripts: `restock_analysis.py` (the memo, corrected),
+`build_suppressions.py` and `compare_schedules.py` (routing), `flag_merchants.py` and
+`review_sample.py` (text flags).
 
 ## Decisions
 
@@ -88,6 +100,16 @@ Nothing yet beyond a health check. Filled in as features land.
 - Scope of the first run: Renee's 141 merchants plus five of today's sold-outs. Others are
   checked when they sell out.
 
+- Rep page: today's sold-outs come live from the sandbox on each load (plus one call for
+  marks); merchants, schedules, call history and flags are read once from the data pack and
+  `cache/flags.json`. The page never calls the LLM, so loading it costs nothing and never
+  waits on the model. If the sandbox is down the page says so instead of showing a stale list.
+- No login. Marks need a rep id from `reps.csv` as "marked by"; the server checks the mark,
+  the reason (3 to 200 characters) and the merchant before writing.
+- £ is shown only where the suggestion is to call. "Don't bother" says why without a figure.
+- Plain HTML forms, no JavaScript, one column for a phone. Form posts are parsed with the
+  standard library so FastAPI's `python-multipart` dependency isn't needed.
+
 ## Limits / what I would not trust
 
 - The schedule and alert joins are my rules, not something Merchant Ops records. A schedule
@@ -120,6 +142,12 @@ Nothing yet beyond a health check. Filled in as features land.
 - Flags are per merchant, not per sold-out: an old complaint can outlive the problem. Each flag
   shows its date so the rep can judge.
 
+- Anyone who can open the page can set a mark as any rep: there is no login.
+- Suggestions on the page assume the sold-out's task has had no failed attempts yet (it was
+  created today). Merchants paused in routing for earlier failed attempts are not paused here.
+- The first page load after start takes about 2 seconds (pick-up rates are worked out once
+  per team date); later loads are one or two sandbox calls.
+
 ## What was cut and why
 
 - Refund risk in the per-sold-out value. The 30-day GP is already net of early refunds; late
@@ -130,6 +158,11 @@ Nothing yet beyond a health check. Filled in as features land.
   connected call) and band D (£2.25) never pay, and band B (£9.66) pays only when the merchant
   picks up more than about half the time. Change the constant when finance gives a figure;
   nothing else needs to move.
+- A public link. The page runs on your machine; `make run-lan` serves it on the local network
+  for a phone on the same Wi-Fi. A tunnel (ngrok, Cloudflare) would give a real link but
+  exposes the machine and the sandbox key's write access to anyone with the URL.
+- Running the text check from the page for merchants not yet checked. They show "not checked";
+  `scripts/flag_merchants.py` checks them in a batch.
 
 ## How AI was used
 
