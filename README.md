@@ -102,9 +102,8 @@ Nothing yet beyond a health check. Filled in as features land.
 - Refunds after day 30 cannot be traced to a sold-out (`refunds.csv` has only typed-reason
   refunds, and `merchant_months.csv` is per merchant), so the effect is not net of them.
 - The band A call effect on scheduled deals rests on 48 calls.
-- Rep cost is a **placeholder, £25 an hour** (£5 a task). Dan has no loaded hourly cost to
-  hand; Priya or finance may. It decides whether band C and D calls pay, so treat those
-  suggestions as provisional.
+- Rep cost is a **placeholder, £25 an hour** (£5 a task); see "What was cut". It decides
+  whether band B, C and D calls pay, so treat those suggestions as provisional.
 - The 50% pick-up line for "email instead" is a judgement call, not fitted to data.
 - One value per band: a large merchant in band B gets the same £ per connected call as a small
   one.
@@ -125,6 +124,12 @@ Nothing yet beyond a health check. Filled in as features land.
 
 - Refund risk in the per-sold-out value. The 30-day GP is already net of early refunds; late
   refunds can't be traced to a sold-out with this data. Left for the text flags to pick up.
+- A real loaded cost of rep time. Neither Dan nor Priya has one, and finding it in finance
+  didn't fit the time. The model uses a placeholder of £25 an hour, one constant
+  (`rep_cost_per_hour` in `restock.py`). At that rate a task costs £5, so band C (£4.42 per
+  connected call) and band D (£2.25) never pay, and band B (£9.66) pays only when the merchant
+  picks up more than about half the time. Change the constant when finance gives a figure;
+  nothing else needs to move.
 
 ## How AI was used
 
