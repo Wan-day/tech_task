@@ -4,6 +4,8 @@ import json
 import sys
 from pathlib import Path
 
+from routing.suppressions import load_suppressions
+
 ROOT = Path(__file__).resolve().parent.parent
 
 # Used when a key is missing from config/routing.json.
@@ -49,14 +51,36 @@ def is_active(row, config):
     return True
 
 
+def load_soldout_suppressions(config):
+    """(deal ids, merchant ids) whose sold-outs get no restock task. Empty with the switch off.
+
+    A row with a deal_id covers that deal; a row with only a merchant_id covers the merchant.
+    A bad file suppresses nothing: reps get today's full list, and the run log says why.
+    """
+    if not config.get("suppress_soldout_tasks"):
+        return set(), set()
+    try:
+        rows = load_suppressions(ROOT / config["suppression_file"])
+    except (ValueError, OSError, csv.Error) as e:
+        print(f"warning: sold-out suppression skipped: {e}", file=sys.stderr)
+        return set(), set()
+    deals = {r["deal_id"] for r in rows if r["deal_id"]}
+    merchants = {r["merchant_id"] for r in rows if r["merchant_id"] and not r["deal_id"]}
+    print(f"sold-out suppression on: {len(deals)} deals, {len(merchants)} merchants", file=sys.stderr)
+    return deals, merchants
+
+
 def build_plan(rows, priors=None, config=None):
     """Return (today's list, carried over). Each item is a dict with task and rank details."""
     priors = priors or load_priors()
     config = config or load_config()
+    deals, merchants = load_soldout_suppressions(config)
     active = [r for r in rows if is_active(r, config)]
+    # Promised callbacks are never suppressed: someone told the merchant we would ring.
     promised = [r for r in active if r["callback_promised"] == "1"]
     rest = [r for r in active
-            if r["callback_promised"] != "1" and int(r["failed_attempts"]) < config["max_failed_attempts"]]
+            if r["callback_promised"] != "1" and int(r["failed_attempts"]) < config["max_failed_attempts"]
+            and r["deal_id"] not in deals and r["merchant_id"] not in merchants]
     rest.sort(key=lambda r: expected_gp(r, priors), reverse=True)
 
     today, carried, minutes = [], [], 0

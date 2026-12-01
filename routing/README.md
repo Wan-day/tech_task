@@ -32,18 +32,21 @@ Notes for anyone changing things:
 - Value per task comes from the input file; routing does not compute it.
 - The input file's column order matters to the importer, so add columns at the end.
 
-## Sold-out suppression (not wired yet)
+## Sold-out suppression
 
-Agreed in October so reps stop getting tasks that don't need them. Only the plumbing exists:
+Agreed in October so reps stop getting tasks that don't need them. Wired in 2.16.0:
 
-- `suppress_soldout_tasks` in `config/routing.json`. Default `false`. This is the one switch.
-- `input/suppressions.csv`, read by `routing/suppressions.py` (`load_suppressions()`). A row needs a `deal_id`, or a `merchant_id` for the whole merchant.
-- `plan.py` doesn't use either yet. With the switch off, output must stay exactly as it is today.
+- `suppress_soldout_tasks` in `config/routing.json`. Default `false`. This is the one switch. Keep it out of `env_overrides.json`: an override there wins, and switching `routing.json` off would then not roll back (a test checks the shipped overrides don't set it).
+- `input/suppressions.csv`, read by `routing/suppressions.py`. A row with a `deal_id` covers that deal; a row with only a `merchant_id` covers the whole merchant. `reason` and `source` are for the audit trail. Ships empty.
+- With the switch on, a sold-out whose deal or merchant is listed gets no restock task. **Promised callbacks are never suppressed.** The freed time goes to the next task in rank order.
+- A missing file suppresses nothing. A file that can't be read or has a row with no id also suppresses nothing, and the run log says `warning: sold-out suppression skipped: ...`. Reps get today's full list rather than none.
+- With the switch on, the run log has one line: `sold-out suppression on: N deals, M merchants`.
+- With the switch off, output is exactly 2.15.0's (`tests/test_switch_off.py`, against output captured before the change).
 
-Whoever picks it up: decide what goes in the file and why, wire it into `plan.py` behind the switch, add tests, and remember `env_overrides.json` wins over `routing.json`. Rolling back means switching it off, nothing else.
+Rolling back: set `suppress_soldout_tasks` to `false`. Nothing else. The file can stay.
 
 ## Ops
 
 - Changes go to Wednesday change review, then Merchant Ops deploys. Config changes count as changes.
 - Peak change freeze: nothing touches routing or its config until 7 January.
-- Version: 2.15.0 (2.15.0 added the suppression switch and file, unused)
+- Version: 2.16.0 (2.16.0 wired sold-out suppression behind the switch, off by default; 2.15.0 added the switch and file, unused)
