@@ -225,3 +225,9 @@ def test_failed_write_is_reported() -> None:
 def test_unknown_band_gives_no_suggestion_not_an_error() -> None:
     rows = build_rows([sold_out(1, "M1", band="Z")], DATE, history(), {})
     assert rows[0].action is None and rows[0].label == "No suggestion"
+
+
+def test_size_is_said_in_plain_words() -> None:
+    page = client_with(FakeSandbox()).get("/").text
+    assert "size A (largest)" in page and "size D (smallest)" in page
+    assert "band A" not in page
