@@ -134,7 +134,8 @@ The other entry points are scripts: `restock_analysis.py` (the memo, corrected),
   secondary (19 May 2027), named now at Priya's suggestion so it isn't picked after the fact.
   Range now: £2 to £17 per connected call; the bottom allows for calls mostly bringing GP
   forward (called deals restock about 8 days sooner). Design, checks on past data and the
-  decision rule: `docs/holdout-design.md`, reviewed by Priya. The readout
+  decision rule: `docs/holdout-design.md`, reviewed by Priya. Dan is fine with the cost (about
+  £4,200); it still needs Greg's yes, as a change for the 3 February review. The readout
   (`scripts/holdout_readout.py`) is intention to treat, adjusted for each merchant's prior GP,
   with the unadjusted gap next to it and a bootstrap over merchants.
 
@@ -188,6 +189,10 @@ The other entry points are scripts: `restock_analysis.py` (the memo, corrected),
 
 - The holdout answers to about ±£10 per connected call after 6 weeks (±£7.50 after 12): enough
   to say whether calls pay, not to set a per-band value. It says nothing about GP after 30 days.
+
+- Do-not-contact comes from Sales Ops' data and always wins on the page. It can be out of date:
+  Renee says Ivy Beauty Lounge Wakefield (M11377, marked do-not-contact) "got help now and
+  wants more, ring her". A rep's mark can't override it; the fix belongs in Sales Ops' data.
 
 ## What was cut and why
 

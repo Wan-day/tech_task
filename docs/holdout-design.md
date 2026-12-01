@@ -97,7 +97,14 @@ Whatever figure there is on 21 April goes into the rule.
 
 Held-out sold-outs lose the call's value. At £14.79 per connected call that is about £700 of GP
 a week (£100 to £810 across £2 to £17), so about £4,200 for 6 weeks. The true cost is lower,
-because routing gives the freed rep time to tasks that were carried over. **Dan's OK: pending.**
+because routing gives the freed rep time to tasks that were carried over.
+
+## Sign-off
+
+- **Dan:** OK with the cost ("£4k for a real number is cheap", 1 December).
+- **Greg:** not yet. The holdout runs through routing's suppression list, so it needs his yes as
+  a change for the review on 3 February. Dan said the same: "His yes, not mine."
+- **Priya:** reviewed the design (1 December); her changes are in.
 
 ## What it won't tell us
 
