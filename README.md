@@ -40,11 +40,14 @@ A page for reps at `/`: today's sold-outs on the team's clock, one card each.
   override the suggestion.
 - **Rep picker**: `?rep=R10` shows one rep's sold-outs and can be bookmarked on a phone.
 
-The other entry points are scripts: `restock_analysis.py` (the memo, corrected),
-`build_suppressions.py` and `compare_schedules.py` (routing), `flag_merchants.py` and
-`review_sample.py` (text flags).
+The other entry points are scripts in `scripts/`: `restock_analysis.py` (the memo, corrected),
+`build_suppressions.py`, `compare_schedules.py` and `suppression_check.py` (routing),
+`flag_merchants.py` and `review_sample.py` (text flags), `build_holdout.py` and
+`holdout_readout.py` (the holdout).
 
 ## Decisions
+
+### Stack and data
 
 - FastAPI + Jinja2 server-rendered pages: one process, plain HTML forms that work on a phone,
   no JS build step. httpx for the sandbox client (timeouts, easy to fake in tests).
@@ -67,6 +70,8 @@ The other entry points are scripts: `restock_analysis.py` (the memo, corrected),
   sold-out date. There is no flag in the export, so this is my join rule.
 - A Deal Alert "acted on" a sold-out if a `sold_out` alert went to the deal 0-3 days after.
 
+### Money
+
 - `scripts/restock_analysis.py` re-runs Priya's memo and then corrects it. The report it writes,
   `results/restock_analysis.md`, is committed: it holds aggregates only.
 - Suggested action per sold-out (`restock.py`), checked in this order: do not contact; paused
@@ -80,7 +85,10 @@ The other entry points are scripts: `restock_analysis.py` (the memo, corrected),
   connected call); the rest is dialling and notes, which the CRM doesn't time.
 - Money is integer pence with a currency (`money.py`). Rates round half up to the penny; reps
   see whole pounds, rounded half up. Mixed currencies are an error, never summed.
-- Routing change (in `routing/`, v2.16.0): wires the existing `suppress_soldout_tasks` switch and
+
+### Routing change
+
+- `routing/` v2.16.0 wires the existing `suppress_soldout_tasks` switch and
   `suppressions.csv`. Off by default; with it off, output is identical to 2.15.0 (golden test
   captured before the change). Promised callbacks are never suppressed. A broken file
   suppresses nothing and warns, so reps get a full list rather than none.
@@ -97,11 +105,15 @@ The other entry points are scripts: `restock_analysis.py` (the memo, corrected),
   restocks, not GP.
 - Deal Alert merchants are not suppressed: without a schedule, alerted sold-outs restock about
   as often as the rest (58% vs 52%), so an alert doesn't make the call unnecessary.
-- Text flags (`flags.py`, `scripts/flag_merchants.py`): one Sonnet call per merchant over its
+
+### Text flags
+
+- `flags.py` and `scripts/flag_merchants.py` make one Sonnet call per merchant over its
   rep notes, Deal Alert replies, reviews and refund reasons, with a fixed JSON schema. Five
   flags that change what a rep does: won't restock, prefers email, wants a call, hard to reach,
-  refund risk. The AI classifies and quotes; it sets no £ and changes no suggestion. Flags are
-  shown next to the suggestion and the rep decides.
+  refund risk. The AI classifies and quotes; it sets no £. Flags are shown under the
+  suggestion, and a recent "won't restock" or "prefers email" flag turns a Call into "Check
+  notes first" (see Rep page).
 - The AI's answer is untrusted. A flag is kept only if its type is one of the five and its
   quote is found word for word in that merchant's text (ignoring case, spacing and curly vs
   straight quotes). One flag per type.
@@ -111,10 +123,12 @@ The other entry points are scripts: `restock_analysis.py` (the memo, corrected),
   by request hash in `cache/llm/`, each paid call's tokens and cost are logged to
   `cache/llm/spend.jsonl`, and new calls stop at USD 15. With no network a merchant shows
   "text not checked, no network". Flags hold quotes from the raw text, so they stay in `cache/`.
-- Scope of the first run: Renee's 141 merchants plus five of today's sold-outs. Others are
-  checked when they sell out.
+- Scope of the first run: Renee's 141 merchants plus five of today's sold-outs. Other
+  merchants show "not checked" until the script is run for them.
 
-- Rep page: today's sold-outs come live from the sandbox on each load (plus one call for
+### Rep page
+
+- Today's sold-outs come live from the sandbox on each load (plus one call for
   marks); merchants, schedules, call history and flags are read once from the data pack and
   `cache/flags.json`. The page never calls the LLM, so loading it costs nothing and never
   waits on the model. If the sandbox is down the page says so instead of showing a stale list.
@@ -128,9 +142,11 @@ The other entry points are scripts: `restock_analysis.py` (the memo, corrected),
 - Plain HTML forms, no JavaScript, one column for a phone. Form posts are parsed with the
   standard library so FastAPI's `python-multipart` dependency isn't needed.
 
-- Measurement: a holdout of 30% of merchants (fixed hash), run through routing's suppression
-  list after the freeze, 6 weeks of sold-outs from 4 Feb 2027, first readout 21 Apr 2027 and a
-  planned second stage to 2 Jun 2027 if the answer is still too wide. 60-day GP is a fixed
+### Measurement
+
+- A holdout of 30% of merchants (fixed hash) runs through routing's suppression list after the
+  freeze: 6 weeks of sold-outs from 4 Feb 2027, first readout 21 Apr 2027, and a planned second
+  stage to 2 Jun 2027 if the answer is still too wide. 60-day GP is a fixed
   secondary (19 May 2027), named now at Priya's suggestion so it isn't picked after the fact.
   Range now: £2 to £17 per connected call; the bottom allows for calls mostly bringing GP
   forward (called deals restock about 8 days sooner). Design, checks on past data and the
@@ -140,6 +156,8 @@ The other entry points are scripts: `restock_analysis.py` (the memo, corrected),
   with the unadjusted gap next to it and a bootstrap over merchants.
 
 ## Limits / what I would not trust
+
+### Analysis and money
 
 - The schedule and alert joins are my rules, not something Merchant Ops records. A schedule
   that was paused but not ended would still count as running.
@@ -160,10 +178,13 @@ The other entry points are scripts: `restock_analysis.py` (the memo, corrected),
   one.
 - The schedules export has no new schedules after early August 2026, though the rest of the pack
   runs to October. If it's old, newer schedules are missing from the list (those deals simply
-  keep their tasks) and some listed schedules may have ended since. Not confirmed with Merchant
-  Ops yet.
+  keep their tasks) and some listed schedules may have ended since. Hana doesn't know which;
+  whether Merchant Ops pulls a fresh export is Greg's call. The weekly stop check would catch
+  deals left sold out.
 - A schedule cancelled early without an end date would keep its deal suppressed until the list
   is regenerated.
+
+### Text flags
 
 - Notes are cut off at 500 characters in the export; a flag can miss what came after.
 - Text flags were checked by one rep on 15 flags (3 of each type, picked at random from her
@@ -181,25 +202,29 @@ The other entry points are scripts: `restock_analysis.py` (the memo, corrected),
 - Flags are per merchant, not per sold-out: an old complaint can outlive the problem. Each flag
   shows its date so the rep can judge.
 
+### Rep page
+
 - Anyone who can open the page can set a mark as any rep: there is no login.
 - Suggestions on the page assume the sold-out's task has had no failed attempts yet (it was
   created today). Merchants paused in routing for earlier failed attempts are not paused here.
 - The first page load after start takes about 2 seconds (pick-up rates are worked out once
   per team date); later loads are one or two sandbox calls.
-
-- The holdout answers to about ±£10 per connected call after 6 weeks (±£7.50 after 12): enough
-  to say whether calls pay, not to set a per-band value. It says nothing about GP after 30 days.
-
 - Do-not-contact comes from Sales Ops' data and always wins on the page. It can be out of date:
   Renee says Ivy Beauty Lounge Wakefield (M11377, marked do-not-contact) "got help now and
   wants more, ring her". A rep's mark can't override it; the fix belongs in Sales Ops' data.
+
+### Holdout
+
+- The holdout answers to about ±£10 per connected call after 6 weeks (±£7.50 after 12): enough
+  to say whether calls pay, not to set a per-band value. On its own, 30-day GP can't show
+  whether calls add GP or only bring it forward; the 60-day readout is for that.
 
 ## What was cut and why
 
 - Refund risk in the per-sold-out value. The 30-day GP is already net of early refunds; late
   refunds can't be traced to a sold-out with this data. Left for the text flags to pick up.
 - A real loaded cost of rep time. Neither Dan nor Priya has one, finding it in finance didn't
-  fit the time, and Dan said to keep a placeholder. The model uses a placeholder of £25 an hour, one constant
+  fit the time, and Dan said to keep a placeholder: £25 an hour, one constant
   (`rep_cost_per_hour` in `restock.py`). At that rate a task costs £5, so band C (£4.42 per
   connected call) and band D (£2.25) never pay, and band B (£9.66) pays only when the merchant
   picks up more than about half the time. Change the constant when finance gives a figure;
@@ -215,7 +240,8 @@ The other entry points are scripts: `restock_analysis.py` (the memo, corrected),
 In the product:
 
 - **Text flags** are the one place the product calls an LLM (Sonnet 5.5, through the sandbox
-  gateway). It only classifies and quotes; it sets no £ and changes no suggestion.
+  gateway). It only classifies and quotes, and sets no £. A recent "won't restock" or
+  "prefers email" flag can turn a Call into "Check notes first"; nothing else changes.
 - How it's checked:
   - Every flag's quote must be found word for word in that merchant's text, or the flag is
     dropped. On the first run none were dropped.
