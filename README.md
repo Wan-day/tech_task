@@ -79,8 +79,13 @@ The other entry points are scripts: `restock_analysis.py` (the memo, corrected),
   schedule that runs past the freeze (7 Jan 2027). The list can't change during the freeze, so
   a schedule that stops sooner would leave its deal with no task and no top-up; those 19 deals
   keep their tasks. It is regenerated after the freeze, not during it.
-- All scheduled deals are suppressed, with no holdout among them. The ~£2 a call on scheduled
-  deals therefore stays an observational figure.
+- 20% of merchants (fixed hash, separate from the call holdout) are kept back from the
+  suppression list and keep their tasks, at Greg's request, so the change can be measured:
+  restocked within 14 days, suppressed against kept back. `scripts/suppression_check.py` runs
+  that every Monday and says STOP if suppressed deals fall under 65% or more than 10 points
+  below kept back. The builder runs it and posts it to Greg and Hana; Merchant Ops holds the
+  switch. The ~£2 a call on scheduled deals is still observational: the keep-back measures
+  restocks, not GP.
 - Deal Alert merchants are not suppressed: without a schedule, alerted sold-outs restock about
   as often as the rest (58% vs 52%), so an alert doesn't make the call unnecessary.
 - Text flags (`flags.py`, `scripts/flag_merchants.py`): one Sonnet call per merchant over its
