@@ -31,10 +31,21 @@ Nothing yet beyond a health check. Filled in as features land.
   readable diff. It keeps its own style and stdlib `unittest`; our ruff/mypy config skips it,
   but `make test` runs its tests.
 - The raw data pack and the hiring-team brief are not committed: they come from the Desk.
+- pandas for the data work (joins and group-bys over ~45k sold-outs). Money columns are
+  converted to integer pence on load; averages are reported rounded to the penny.
+- Connected call = a call of 120 s or more logged against the sold-out: Priya's definition, kept
+  so results compare with her memo.
+- CRM sync-replay duplicates are rows identical except for `activity_id` (526 rows). Dropped.
+- 1,430 "Deal Alert sent" rows are logged as 1-3 s calls under one rep id, all in February 2026
+  (the CRM migration). They are automation, not rep work, so they are dropped.
+- A sold-out is "on a schedule" when an auto-replenish schedule on that deal was running on the
+  sold-out date. There is no flag in the export, so this is my join rule.
+- A Deal Alert "acted on" a sold-out if a `sold_out` alert went to the deal 0-3 days after.
 
 ## Limits / what I would not trust
 
--
+- The schedule and alert joins are my rules, not something Merchant Ops records. A schedule
+  that was paused but not ended would still count as running.
 
 ## What was cut and why
 
