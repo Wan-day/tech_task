@@ -15,6 +15,7 @@ import pandas as pd
 
 from desk.connect import connect_chances
 from desk.data import DataError, clean_activities, load_csv, schedule_active
+from desk.holdout import held_out, in_window
 from desk.money import format_whole
 from desk.restock import Action, RestockError, SoldOut, suggest
 
@@ -29,6 +30,7 @@ LABELS = {
     Action.EMAIL: "Email",
     Action.NOT_WORTH_A_CALL: "Don't bother",
     Action.SKIP_AUTOMATED: "Skip: automated",
+    Action.HOLDOUT: "Holdout: don't call",
     Action.DO_NOT_CONTACT: "Don't call",
 }
 ORDER = list(LABELS)  # rows sort by this, then by £ for calls
@@ -116,7 +118,7 @@ def build_rows(
     )
     chances = history.chances(date)
     rows = [
-        _row(s, bool(on_schedule[str(s.get("sold_out_id", ""))]), chances, history, marks)
+        _row(s, date, bool(on_schedule[str(s.get("sold_out_id", ""))]), chances, history, marks)
         for s in sold_outs
     ]
     return sorted(
@@ -131,6 +133,7 @@ def build_rows(
 
 def _row(
     s: dict[str, Any],
+    date: str,
     on_schedule: bool,
     chances: dict[str, Decimal],
     history: History,
@@ -173,6 +176,16 @@ def _row(
         return Row(**common, action=None, label="No suggestion", reason=result.message, worth=None)
 
     action, reason = result.action, result.reason
+    if (
+        action not in (Action.DO_NOT_CONTACT, Action.SKIP_AUTOMATED)
+        and in_window(date)
+        and held_out(merchant_id)
+    ):
+        action = Action.HOLDOUT
+        reason = (
+            "This merchant is in the restock holdout: no call, so we can measure what calls"
+            " are worth. A promised callback still goes ahead."
+        )
     if mark and mark.get("mark") in ("no_call", "closed", "email_only"):
         action = Action.EMAIL if mark["mark"] == "email_only" else Action.DO_NOT_CONTACT
         reason = f"Marked {MARKS[mark['mark']].lower()} by {mark.get('marked_by', '?')}: " + str(
