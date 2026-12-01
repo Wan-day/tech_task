@@ -71,6 +71,10 @@ than 8% of the holdout.
 
 ## Range now: £2 to £17 per connected call
 
+**Single best estimate today: about £13.** That's the no-schedule figure compared within
+merchant size and prior GP (£13.44, `results/restock_analysis.md` section 4), the most
+controlled number we have. It's more likely high than low, for the timing reason below.
+
 - **Top, £17:** the cleaned no-schedule figure (£14.79) with some room.
 - **Bottom, £2:** if calls mostly bring GP forward, the 30-day gain is mostly timing.
   - Called deals restock about 8 days sooner.
@@ -102,8 +106,11 @@ because routing gives the freed rep time to tasks that were carried over.
 ## Sign-off
 
 - **Dan:** OK with the cost ("£4k for a real number is cheap", 1 December).
-- **Greg:** not yet. The holdout runs through routing's suppression list, so it needs his yes as
-  a change for the review on 3 February. Dan said the same: "His yes, not mine."
+- **Greg:** to be raised at the review on 3 February with its own page
+  (`docs/change-request-holdout.md`), not before. His question is the merchants: what makes us
+  stop it, and who watches. That page answers it with a weekly protection check
+  (`scripts/holdout_check.py`). Held-out merchants also keep Deal Alerts and promised callbacks,
+  and get a call if they ask.
 - **Priya:** reviewed the design (1 December); her changes are in.
 
 ## What it won't tell us

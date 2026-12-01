@@ -43,7 +43,7 @@ A page for reps at `/`: today's sold-outs on the team's clock, one card each.
 The other entry points are scripts in `scripts/`: `restock_analysis.py` (the memo, corrected),
 `build_suppressions.py`, `compare_schedules.py` and `suppression_check.py` (routing),
 `flag_merchants.py` and `review_sample.py` (text flags), `build_holdout.py` and
-`holdout_readout.py` (the holdout).
+`holdout_readout.py` and `holdout_check.py` (the holdout).
 
 ## Decisions
 
@@ -148,10 +148,15 @@ The other entry points are scripts in `scripts/`: `restock_analysis.py` (the mem
   freeze: 6 weeks of sold-outs from 4 Feb 2027, first readout 21 Apr 2027, and a planned second
   stage to 2 Jun 2027 if the answer is still too wide. 60-day GP is a fixed
   secondary (19 May 2027), named now at Priya's suggestion so it isn't picked after the fact.
-  Range now: £2 to £17 per connected call; the bottom allows for calls mostly bringing GP
-  forward (called deals restock about 8 days sooner). Design, checks on past data and the
+  Range now: £2 to £17 per connected call, best single estimate about £13 (compared within
+  size and prior GP); the bottom allows for calls mostly bringing GP forward (called deals
+  restock about 8 days sooner). Design, checks on past data and the
   decision rule: `docs/holdout-design.md`, reviewed by Priya. Dan is fine with the cost (about
-  £4,200); it still needs Greg's yes, as a change for the 3 February review. The readout
+  £4,200). Greg wants it raised at the 3 February review with its own page
+  (`docs/change-request-holdout.md`), which sets out how held-out merchants are protected: a
+  weekly check (`scripts/holdout_check.py`, run by the builder on Mondays) stops the holdout if
+  held-out deals trail by more than 15 points at 14 days or 8 points at 30 days. Reps may ring
+  any held-out merchant who asks; they stay counted in the holdout. The readout
   (`scripts/holdout_readout.py`) is intention to treat, adjusted for each merchant's prior GP,
   with the unadjusted gap next to it and a bootstrap over merchants.
 
