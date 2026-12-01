@@ -110,6 +110,13 @@ The other entry points are scripts: `restock_analysis.py` (the memo, corrected),
 - Plain HTML forms, no JavaScript, one column for a phone. Form posts are parsed with the
   standard library so FastAPI's `python-multipart` dependency isn't needed.
 
+- Measurement: a holdout of 30% of merchants (fixed hash), run through routing's suppression
+  list after the freeze, 6 weeks of sold-outs from 4 Feb 2027, first readout 21 Apr 2027 and a
+  planned second stage to 2 Jun 2027 if the answer is still too wide. Range now: £5 to £17 per
+  connected call. Design, checks on past data and the decision rule: `docs/holdout-design.md`.
+  The readout (`scripts/holdout_readout.py`) is intention to treat, adjusted for each merchant's
+  prior GP, with a bootstrap over merchants.
+
 ## Limits / what I would not trust
 
 - The schedule and alert joins are my rules, not something Merchant Ops records. A schedule
@@ -147,6 +154,9 @@ The other entry points are scripts: `restock_analysis.py` (the memo, corrected),
   created today). Merchants paused in routing for earlier failed attempts are not paused here.
 - The first page load after start takes about 2 seconds (pick-up rates are worked out once
   per team date); later loads are one or two sandbox calls.
+
+- The holdout answers to about ±£10 per connected call after 6 weeks (±£7.50 after 12): enough
+  to say whether calls pay, not to set a per-band value. It says nothing about GP after 30 days.
 
 ## What was cut and why
 

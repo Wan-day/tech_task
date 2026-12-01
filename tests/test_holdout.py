@@ -1,0 +1,98 @@
+import numpy as np
+import pandas as pd
+
+from desk.holdout import END, START, held_out, in_window, readout, suppression_rows
+from desk.restock import Action
+from desk.today import build_rows
+from tests.test_app import history, sold_out
+
+MERCHANTS = [f"M{n}" for n in range(10000, 13000)]
+
+
+def test_assignment_is_fixed_and_near_the_share() -> None:
+    first = [held_out(m) for m in MERCHANTS]
+    assert first == [held_out(m) for m in MERCHANTS]
+    assert 0.27 < sum(first) / len(first) < 0.33
+    assert [held_out(m, salt="other") for m in MERCHANTS] != first
+
+
+def test_window() -> None:
+    assert in_window(START) and in_window(END)
+    assert not in_window("2027-02-03") and not in_window("2027-03-18")
+
+
+def test_suppression_rows_are_merchant_only_and_skip_do_not_contact() -> None:
+    merchants = pd.DataFrame(
+        {"merchant_id": MERCHANTS, "do_not_contact": ["1"] * 100 + ["0"] * 2900}
+    )
+    rows = suppression_rows(merchants)
+    assert (rows["deal_id"] == "").all() and (rows["source"] == "desk:holdout").all()
+    assert not set(rows["merchant_id"]) & set(MERCHANTS[:100])
+    assert set(rows["merchant_id"]) == {m for m in MERCHANTS[100:] if held_out(m)}
+
+
+def synthetic(effect: float, seed: int = 1) -> pd.DataFrame:
+    """Six sold-outs per merchant; calls add `effect` £ for the call arm when connected."""
+    rng = np.random.default_rng(seed)
+    rows = []
+    for m in MERCHANTS[:1500]:
+        base = rng.gamma(2.0, 12.0)
+        hold = held_out(m)
+        for k in range(6):
+            connected = (not hold) and rng.random() < 0.4
+            rows.append(
+                {
+                    "merchant_id": m,
+                    "size_band": "A" if int(m[1:]) % 2 else "B",
+                    "sold_out_date": f"2027-02-{10 + k:02d}",
+                    "schedule_active": k == 5,  # one scheduled sold-out each: left out
+                    "connected": connected,
+                    "restocked": rng.random() < 0.6,
+                    "gp": max(0.0, base + rng.normal(0, 15)) + (effect if connected else 0.0),
+                    "prior_gp": base + rng.normal(0, 5),
+                }
+            )
+    return pd.DataFrame(rows)
+
+
+def test_readout_recovers_a_known_effect() -> None:
+    result = readout(synthetic(effect=20.0), n_boot=300)
+    overall = result.gaps[0]
+    assert overall.label == "all" and [g.label for g in result.gaps[1:]] == ["A", "B"]
+    assert overall.n_call + overall.n_hold == 1500 * 5  # scheduled sold-outs left out
+    assert overall.ci_low < 8.0 < overall.ci_high  # 20 x 40% connected
+    assert result.per_connected_call is not None and 14 < result.per_connected_call < 26
+    assert result.connected_hold == 0.0
+
+
+def test_readout_reads_zero_when_nothing_differs() -> None:
+    df = synthetic(effect=0.0)
+    df["connected"] = np.random.default_rng(2).random(len(df)) < 0.4  # both arms called
+    result = readout(df, n_boot=300)
+    assert result.gaps[0].ci_low < 0 < result.gaps[0].ci_high
+    assert result.per_connected_call is None  # no difference in calls: no ratio
+
+
+def test_prior_gp_narrows_the_interval() -> None:
+    df = synthetic(effect=20.0)
+    plain = readout(df.drop(columns="prior_gp"), n_boot=300).gaps[0]
+    adjusted = readout(df, n_boot=300).gaps[0]
+    assert adjusted.ci_high - adjusted.ci_low < plain.ci_high - plain.ci_low
+
+
+def test_rep_page_labels_held_out_merchants_only_during_the_holdout() -> None:
+    hist = history()
+    assert [m for m in ["M1", "M2", "M4"] if held_out(m)] == ["M4"]  # fixture sanity
+    hist._chances[START] = hist._chances["2026-11-10"]
+    during = {
+        r.merchant_id: r
+        for r in build_rows(
+            [sold_out(n, m) for n, m in enumerate(["M1", "M2", "M4"], 1)], START, hist, {}
+        )
+    }
+    for m, row in during.items():
+        assert (row.action is Action.HOLDOUT) == (m == "M4")
+        if row.action is Action.HOLDOUT:
+            assert row.worth is None and "holdout" in row.reason
+    before = build_rows([sold_out(1, "M1")], "2026-11-10", hist, {})
+    assert before[0].action is not Action.HOLDOUT
